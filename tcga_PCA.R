@@ -179,10 +179,10 @@ color <- list("MMR"=c("None"="grey", "MLH1"="blue", "MSH2"="yellow"),
 pheatmap(t(cellcycle[, c(2:11)]), scale="row",
          color=colorRampPalette(c("blue", "white", "red"))(100),
          show_colnames=F, cluster_rows=F, #cluster_cols=F,
-         annotation_row=annot_row, legend=F,
+         annotation_row=annot_row, legend=F,, annotation_names_row=F,
          annotation_col=annot_col, annotation_colors=color,
          main="Differential Cell Cycle Markers in TCGA")
-         filename="Images/TCGA_heatmap_cellcycle_clustered.png")
+         dpi=600, filename="Images/TCGA_heatmap_cellcycle_clustered.tiff")
 
 pheatmap(mat=t(ccmeans),
          color=colorRampPalette(c("blue", "white", "red"))(100),

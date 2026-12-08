@@ -6,14 +6,18 @@ library(genefu)
 clinical <- read.table("SCAN-B/Clinical Metadata/SCANB_clinical_metadata.txt",
                        sep='\t', header=T)
 
-#get gene ids for subset of genes of interest: MLH1, MSH2, BRCA1, and PAM50
+# get gene ids for subset of genes of interest: MLH1, MSH2, BRCA1, PAM50,
+# and cell cycle genes (cyclins, CDKs)
 genes <- read.table("SCAN-B/Gene Annotations/Gene.ID.ann.txt",
                     sep='\t', header=T)
 
 selection <- read.csv("pam50_gene_list.csv")
 
+
 gene.ids <- genes$Gene.ID[genes$EntrezGene %in% selection$EntrezGene.ID |
-                          genes$Gene.Name %in% c("MLH1", "MSH2", "BRCA1")]
+                          genes$Gene.Name %in% c("MLH1", "MSH2", "BRCA1",
+                          "CCNC", "CDK3", "CCND1", "CCND2", "CDK4", "CDK6",
+                          "CCNE1", "CDK2", "CCNA2","CDK1", "CCNB1")]
 
 
 
