@@ -1,6 +1,7 @@
 library(tidyverse)
 library(scales)
 library(ggbiplot)
+library(pheatmap)
 
 scanb <- read.csv("scanb_prepped.csv", header=T)
 
@@ -40,10 +41,11 @@ print("MSH2 low vs rest - Luminal:")
 fisher.test(table(scanb$PAM50 == "LumA" | scanb$PAM50 == "LumB", scanb$MMR == "MSH2"))
 sink()
 
+
 # cell cycle heatmap
 cellcycle <- dplyr::select(scanb, all_of(c("StringTieName", "CCNC", "CDK3",
-                           "CCND1", "CDK4", "CDK6", "CCNE1", "CDK2", "CCNA2",
-                           "CDK1", "CCNB1", "MMR", "PAM50")))
+                           "CCND1", "CCND2", "CDK4", "CDK6", "CCNE1", "CDK2",
+                           "CCNA2", "CDK1", "CCNB1", "MMR", "PAM50")))
 
 cellcycle <- column_to_rownames(StringTieName)
 
@@ -53,6 +55,64 @@ ccmeans <- as.data.frame(ccmeans) %>% column_to_rownames(var="MMR")
 
 #heatmap annotations and colors
 annot_col <- select(cellcycle, "MMR", "PAM50")
+
+#Gene expression by PAM50
+write.csv(dplyr::select(scanb, 1, MLH1, MSH2, PAM50), file="scanb_pam50.csv", row.names=F)
+
+#MLH1
+cutoff <- quantile(scanb$MLH1, probs=0.12)
+
+ggplot(data=scanb, aes(x=PAM50, y=MLH1, fill=PAM50)) +
+  geom_violin() + stat_summary(fun=mean, geom="crossbar") +
+  geom_hline(yintercept=cutoff, linetype="dashed", color="red") +
+  scale_fill_manual(values=c('#E3E418', '#27AD81', '#31688E', '#443A83','#471164')) +
+  theme_bw() +
+  coord_cartesian(ylim=c(0, 75)) +
+  labs(title="SCAN-B - MLH1 Expression by Subtype", x=NULL, y="FPKM") +
+  theme(legend.position="none",
+        axis.text.x=element_text(size=rel(1.5)),
+        axis.text.y=element_text(size=rel(1.3)),
+        axis.title.y=element_text(size=rel(1.5)),
+        plot.title=element_text(size=rel(1.5), hjust=0.3),
+        legend.text=element_text(size=rel(1.2)),
+        legend.title=element_text(size=rel(1.3)))
+
+scanb %>% group_by(PAM50) %>% summarise(mean = mean(MLH1))
+
+#MSH2
+cutoff <- quantile(scanb$MSH2, probs=0.08)
+ggplot(data=scanb, aes(x=PAM50, y=MSH2, fill=PAM50)) +
+  geom_violin() + stat_summary(fun=mean, geom="crossbar") +
+  geom_hline(yintercept=cutoff, linetype="dashed", color="red") +
+  scale_fill_manual(values=c('#E3E418', '#27AD81', '#31688E', '#443A83','#471164')) +
+  theme_bw() +
+  coord_cartesian(ylim=c(0, 75)) +
+  labs(title="TCGA - MSH2 Expression by Subtype", x=NULL, y="FPKM") +
+  theme(legend.position="none",
+        axis.text.x=element_text(size=rel(1.5)),
+        axis.text.y=element_text(size=rel(1.3)),
+        axis.title.y=element_text(size=rel(1.5)),
+        plot.title=element_text(size=rel(1.5), hjust=0.3),
+        legend.text=element_text(size=rel(1.2)),
+        legend.title=element_text(size=rel(1.3)))
+
+scanb %>% group_by(PAM50) %>% summarise(mean = mean(MSH2))
+
+# Cellcycle heatmap
+cellcycle <- c("CCNC", "CDK3", "CCND1", "CDK4", "CDK6", "CCNE1", "CDK2",
+               "CCNA2", "CDK1", "CCNB1")
+
+cellcycle <- scanb %>% dplyr::select(all_of(c(cellcycle, "MMR", "PAM50"))) %>%
+  drop_na(MMR, PAM50)
+
+#convert to z scores
+cellcycle[, 1:10] <- as.numeric(scale(cellcycle[, 1:10]))
+
+ccmeans <- cellcycle %>% group_by(MMR) %>% summarise_at(vars(CCNC:CCNB1), mean, na.rm=T)
+ccmeans <- as.data.frame(ccmeans) %>% column_to_rownames(var="MMR")
+
+annot_col <- dplyr::select(cellcycle, "MMR", "PAM50")
+
 annot_row <- data.frame(Phase=factor(c("G0/G1", "G0/G1", "G1/S", "G1/S", "G1/S",
                                        "G1/S", "G1/S/G2", "S/G2", "M", "M"),
                                      levels=c("G0/G1", "G1/S", "G1/S/G2", "S/G2", "M"),
@@ -79,5 +139,5 @@ pheatmap(mat=t(ccmeans),
          annotation_row=annot_row, annotation_names_row=F,
          display_numbers=T, number_color="black",
          labels_col=c("MLH1", "MSH2", "Rest"), angle_col=0,
-         main="Mean RSEM Expression by MMR Deficiency")
-         #filename="Images/TCGA_heatmap_cellcycle_mean.png")
+         main="Mean FPKM Expression by MMR Deficiency (SCAN-B)")
+         #filename="Images/SCANB_heatmap_cellcycle_mean.png")
