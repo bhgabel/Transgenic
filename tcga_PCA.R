@@ -122,7 +122,7 @@ cellcycle <- read.table(file="tcga cell cycle mRNA expression z-scores relative 
 
 cellcycle <- left_join(cellcycle, select(gdc, "Sample.ID", "MMR", "PAM50"),
                        by=c("SAMPLE_ID"="Sample.ID")) %>% 
-             drop_na(cellcycle, MMR)
+             drop_na(MMR) %>% arrange(MMR, PAM50)
 
 
 cellcycle$MMR <- factor(cellcycle$MMR, levels=c("MLH1", "MSH2", "None"))
@@ -164,27 +164,45 @@ lapply(cellcycle[1:10], function(col){
 sink()
 
 #prep for heatmap
-cellcycle <- column_to_rownames(cellcycle, var="SAMPLE_ID") %>% arrange("MMR")
+cellcycle <- column_to_rownames(cellcycle, var="SAMPLE_ID")
 
 
 annot_col <- dplyr::select(cellcycle, "MMR", "PAM50")
 annot_row <- data.frame(Phase=factor(c("G0/G1", "G0/G1", "G1/S", "G1/S", "G1/S",
-                                "G1/S", "G1/S/G2", "S/G2", "M", "M"),
+                                "G1/S", "G1/S", "G1/S", "G1/S/G2", "S/G2",
+                                "S/G2", "M", "M"),
                                 levels=c("G0/G1", "G1/S", "G1/S/G2", "S/G2", "M"),
                                 ordered=T),
-                        row.names=colnames(cellcycle)[2:11])
+                        row.names=colnames(cellcycle)[2:14])
 
 color <- list("MMR"=c("None"="grey", "MLH1"="blue", "MSH2"="yellow"),
               "PAM50"=c("Basal"='#E3E418', "Normal"='#27AD81',
                         "Her2"='#31688E', "LumA"='#443A83', "LumB"='#471164'))
 
-pheatmap(t(cellcycle[, c(2:11)]), scale="row",
+pheatmap(t(cellcycle[, c(2:14)]), scale="row",
          color=colorRampPalette(c("blue", "white", "red"))(100),
          show_colnames=F, cluster_rows=F, #cluster_cols=F,
          annotation_row=annot_row, legend=F,, annotation_names_row=F,
          annotation_col=annot_col, annotation_colors=color,
          main="Differential Cell Cycle Markers in TCGA")
-         dpi=600, filename="Images/TCGA_heatmap_cellcycle_clustered.tiff")
+         # dpi=600, filename="Images/TCGA_heatmap_cellcycle_clustered.tiff")
+
+# arranged MMR > PAM50
+pheatmap(t(cellcycle[, c(2:14)]), scale="row",
+         color=colorRampPalette(c("blue", "white", "red"))(100),
+         show_colnames=F, cluster_rows=F, cluster_cols=F,
+         annotation_row=annot_row, legend=F,, annotation_names_row=F,
+         annotation_col=annot_col, annotation_colors=color,
+         main="Differential Cell Cycle Markers in TCGA")
+         # dpi=600, filename="Images/TCGA_heatmap_cellcycle_nonclustered.tiff")
+
+# arranged PAM50 > MMR
+pheatmap(t(arrange(cellcycle, PAM50, MMR)[, c(2:14)]), scale="row",
+         color=colorRampPalette(c("blue", "white", "red"))(100),
+         show_colnames=F, cluster_rows=F, cluster_cols=F,
+         annotation_row=annot_row, legend=F,, annotation_names_row=F,
+         annotation_col=annot_col, annotation_colors=color,
+         main="Differential Cell Cycle Markers in TCGA")
 
 pheatmap(mat=t(ccmeans),
          color=colorRampPalette(c("blue", "white", "red"))(100),
@@ -192,8 +210,8 @@ pheatmap(mat=t(ccmeans),
          annotation_row=annot_row, annotation_names_row=F,
          display_numbers=T, number_color="black",
          labels_col=c("MLH1", "MSH2", "Rest"), angle_col=0,
-         main="Mean RSEM Expression by MMR Deficiency")
-        filename="Images/TCGA_heatmap_cellcycle_mean.png")
+         main="Mean Scaled RSEM Expression by MMR Deficiency")
+         # dpi=600, filename="Images/TCGA_heatmap_cellcycle_mean.tiff")
 
 pheatmap(mat=t(basal),
          color=colorRampPalette(c("blue", "white", "red"))(100),
@@ -201,11 +219,11 @@ pheatmap(mat=t(basal),
          annotation_row=annot_row, annotation_names_row=F,
          display_numbers=T, number_color="black",
          labels_col=c("MLH1", "MSH2", "Rest"), angle_col=0,
-         main="Basal Mean Expression by MMR Deficiency")
+         main="Basal Mean Scaled RSEM Expression by MMR Deficiency")
          filename="Images/TCGA_heatmap_cellcycle_basal.png")
 
 
-pc.cc <- prcomp(cellcycle[, c(3:12)], center=T, scale.=T)
+pc.cc <- prcomp(cellcycle[, c(2:14)], center=T, scale.=F)
 
 ggbiplot::ggbiplot(pc.cc, var.scale=1,
                    ellipse=F, circle=F, var.axes=F, varname.size=0, alpha=0) +
