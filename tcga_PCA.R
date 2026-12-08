@@ -220,7 +220,7 @@ pheatmap(mat=t(basal),
          display_numbers=T, number_color="black",
          labels_col=c("MLH1", "MSH2", "Rest"), angle_col=0,
          main="Basal Mean Scaled RSEM Expression by MMR Deficiency")
-         filename="Images/TCGA_heatmap_cellcycle_basal.png")
+         dpi=600, filename="Images/TCGA_heatmap_cellcycle_basal.tiff")
 
 
 pc.cc <- prcomp(cellcycle[, c(2:14)], center=T, scale.=F)
@@ -271,6 +271,12 @@ ddr$MMR <- factor(ddr$MMR, levels=c("MLH1", "MSH2", "None"))
 ddr <- column_to_rownames(ddr, var="SAMPLE_ID") %>% arrange("MMR")
 
 annot_col <- select(ddr, "MMR", "PAM50")
+annot_row <- read.csv("DDR_list.csv", header=T) %>%
+             column_to_rownames("Gene")
+
+annot_row$Pathway <- factor(annot_row$Pathway,
+                            levels=unique(annot_row$Pathway),
+                            ordered=T)
 
 ddrmeans <- ddr %>% group_by(MMR) %>% summarise_at(vars(APEX1:ATP23), mean, na.rm=T)
 ddrmeans <- as.data.frame(ddrmeans) %>% column_to_rownames(var="MMR")
@@ -287,9 +293,10 @@ pheatmap(mat=t(ddrmeans),
          color=colorRampPalette(c("blue", "white", "red"))(100),
          cluster_rows=T, cluster_cols=F,
          show_rownames=F,
+         annotation_row=annot_row,
          #display_numbers=T, number_color="black",
          labels_col=c("MLH1", "MSH2", "None"), angle_col=0,
-         main="DDR Gene Mean Expression by MMR Deficiency")
+         main="DDR Gene Mean RSEM Expression by MMR Deficiency")
 
 #PCA
 
