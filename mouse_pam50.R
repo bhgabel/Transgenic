@@ -1,7 +1,8 @@
-library(tidyverse)
 library(genefu)
+library(tidyverse)
+library(readxl)
 
-
+# Load data from GEO mice
 mat <- read_delim("Mouse/GSE27101-GPL4134_series_matrix.txt", delim='\t',
                   comment='!')
 
@@ -27,6 +28,20 @@ mat.pam50.mean$GENE_SYMBOL <- toupper(mat.pam50.mean$GENE_SYMBOL)
 mat.pam50.mean <- column_to_rownames(mat.pam50.mean, 'GENE_SYMBOL')
 
 mat.pam50.mean <- data.frame(t(mat.pam50.mean))
+mat.pam50.mean <- rownames_to_column(mat.pam50.mean, var="ID")
+
+# Load data from transgenic mice
+trans <- read_excel("Mouse/20250609 MLH1 MSH2 Tg Mice Tumors PAM50.xlsx")
+temp <- data.frame(t(trans))
+trans <- temp[-1, ]
+colnames(trans) <- temp[1, ]
+
+tg.mice <- trans[54:60,]
+tg.mice[] <- lapply(tg.mice, as.numeric)
+tg.mice <- as.data.frame(scale(tg.mice))
+tg.mice <- rownames_to_column(tg.mice, var="ID")
+
+mice <- full_join(tg.mice, mat.pam50.mean)
 
 
 #classify patients with PAM50
@@ -34,12 +49,19 @@ data("pam50.robust")
 gene_info <- read.csv("pam50_gene_list.csv")
 
 #rename genes to match subtyping call
-temp <- mat.pam50.mean %>%
+temp <- mice %>%
   rename(any_of(c("CDCA1" = "NUF2", "KNTC2" = "NDC80", "ORC6L" = "ORC6"))) %>% 
   dplyr::select(any_of(gene_info$probe))
 
 pam50.pred <- molecular.subtyping(sbt.model = "pam50", data = temp,
                                   annot = gene_info, do.mapping = FALSE)
 
-mat.pam50.mean$PAM50 <- factor(pam50.pred$subtype,
+mice$PAM50 <- factor(pam50.pred$subtype,
                       levels=c("Basal", "Normal", "Her2", "LumA", "LumB"))
+
+summary(mice$PAM50)
+
+probs <- data.frame(mice$ID, mice$PAM50, pam50.pred$subtype.proba)
+
+
+write.csv(probs, file="mouse_pam50_zscores.csv", row.names=F)
