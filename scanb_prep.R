@@ -11,6 +11,14 @@ clinical <- read.table("SCAN-B/Clinical Metadata/SCANB_clinical_metadata.txt",
 genes <- read.table("SCAN-B/Gene Annotations/Gene.ID.ann.txt",
                     sep='\t', header=T)
 
+mutations <- read.table("SCAN-B/samples.tsv", sep='\t', header=T)
+
+mutations$SampleName <- substr(mutations$SAMPLE, start=1, stop=7)
+
+mutations <- mutations %>% dplyr::select(SampleName, SAMPLE, PAM50,
+                            Mutation_Count, Mutation_Count_per_expressed_MB,
+                            tumor_mutational_burden)
+
 pam50 <- read.csv("pam50_gene_list.csv")
 # cellcycle <- read.csv("cellcycle_gene_list.csv")
 cellcycle <- c("CCNC", "CDK3", "CCND1", "CCND2", "CDK4", "CDK6", "CCNE1",
@@ -49,7 +57,10 @@ scanb <- left_join(rna, clinical)
 #cast all values to numeric
 scanb[, 2:62] <- lapply(scanb[, 2:62], as.numeric)
 
-rm(clinical, genes, rna, pam50, cellcycle, gene.ids)
+#combine mutation count data
+scanb <- left_join(scanb, mutations)
+
+rm(clinical, genes, rna, pam50, cellcycle, gene.ids, mutations)
 
 
 #classify patients with PAM50
@@ -64,7 +75,7 @@ temp <- scanb %>%
 pam50.pred <- molecular.subtyping(sbt.model = "pam50", data = temp,
                                   annot = gene_info, do.mapping = TRUE)
 
-scanb$PAM50 <- factor(pam50.pred$subtype,
+scanb$PAM50.pred <- factor(pam50.pred$subtype,
                       levels=c("Basal", "Normal", "Her2", "LumA", "LumB"))
 
 write.csv(pam50.pred$subtype.proba, file="scanb_pam50_prob.csv", row.names=F)

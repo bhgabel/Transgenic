@@ -5,7 +5,11 @@ library(pheatmap)
 
 scanb <- read.csv("scanb_prepped.csv", header=T)
 
-scanb$PAM50 <- factor(scanb$PAM50, levels=c("Basal", "Normal", "Her2", "LumA", "LumB"))
+scanb$PAM50.pred <- factor(scanb$PAM50.pred,
+                    levels=c("Basal", "Normal", "Her2", "LumA", "LumB"))
+
+scanb$PAM50 <- factor(scanb$PAM50,
+                      levels=c("Basal", "Normal", "HER2", "LumA", "LumB"))
 
 #enrichment by MMR
 
@@ -141,3 +145,45 @@ pheatmap(mat=t(ccmeans),
          labels_col=c("MLH1", "MSH2", "Rest"), angle_col=0,
          main="Mean FPKM Expression by MMR Deficiency (SCAN-B)")
          #filename="Images/SCANB_heatmap_cellcycle_mean.png")
+
+
+# TMB boxplots
+ggplot(data=subset(scanb, !is.na(Mutation_Count) & !is.na(PAM50)),
+       aes(x=PAM50, y=Mutation_Count, fill=PAM50)) +
+  geom_boxplot(alpha=0.9) + scale_y_continuous(trans="log10") +
+  theme_classic() +
+  labs(x=NULL, y="Mutation Count (log10)",
+       title="Tumor Mutation Burden (SCAN-B)", fill="PAM50") +
+  scale_fill_manual(values=c('#CC79A7', '#c29f1f', '#27AD81', '#31688E', '#471164')) +
+  theme(axis.text.x=element_text(size=16),
+        axis.title.y=element_text(size=18),
+        axis.text.y=element_text(size=14),
+        legend.title=element_text(size=14),
+        legend.text=element_text(size=14),
+        plot.title=element_text(size=19, hjust=0.5))
+
+scanb %>% group_by(PAM50) %>% summarise(n=n(), mean=mean(Mutation_Count, na.rm=T))
+
+
+ggplot(data=subset(scanb, !is.na(Mutation_Count) & !is.na(PAM50) & !is.na(MMR)),
+       aes(x=PAM50, y=Mutation_Count, fill=MMR)) +
+  geom_boxplot() + scale_y_continuous(trans="log10") +
+  theme_classic() +
+  labs(x=NULL, y="Mutation Count (log10)",
+       title="Tumor Mutation Burden (SCAN-B)", fill="MMR") +
+  scale_fill_discrete(palette=c('#3953A4', '#FECB67', "grey"),
+                      labels=c("MLH1 Low", "MSH2 Low", "Rest")) +
+  theme(axis.text.x=element_text(size=16),
+        axis.title.y=element_text(size=18),
+        axis.text.y=element_text(size=14),
+        legend.title=element_text(size=14),
+        legend.text=element_text(size=14),
+        plot.title=element_text(size=19, hjust=0.5))
+
+
+for(pam in levels(scanb$PAM50.pred)){
+  temp <- subset(scanb, PAM50.pred == pam)
+  print(pam)
+  print(pairwise.wilcox.test(temp$Mutation_Count, temp$MMR, p.adjust.method="none"))
+}
+rm(temp)
