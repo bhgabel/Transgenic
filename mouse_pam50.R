@@ -3,6 +3,9 @@ library(tidyverse)
 library(readxl)
 
 # Load data from GEO mice
+# Mouse data acquired from:
+# https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE27101
+# https://pmc.ncbi.nlm.nih.gov/articles/PMC3286979/
 mat <- read_delim("Mouse/GSE27101-GPL4134_series_matrix.txt", delim='\t',
                   comment='!')
 
@@ -28,6 +31,7 @@ mat.pam50.mean$GENE_SYMBOL <- toupper(mat.pam50.mean$GENE_SYMBOL)
 mat.pam50.mean <- column_to_rownames(mat.pam50.mean, 'GENE_SYMBOL')
 
 mat.pam50.mean <- data.frame(t(mat.pam50.mean))
+mat.pam50.mean <- as.data.frame(scale(mat.pam50.mean))
 mat.pam50.mean <- rownames_to_column(mat.pam50.mean, var="ID")
 
 # Load data from transgenic mice
@@ -35,13 +39,16 @@ trans <- read_excel("Mouse/20250609 MLH1 MSH2 Tg Mice Tumors PAM50.xlsx")
 temp <- data.frame(t(trans))
 trans <- temp[-1, ]
 colnames(trans) <- temp[1, ]
+trans[] <- lapply(trans, as.numeric)
+trans <- as.data.frame(scale(trans))
+trans <- rownames_to_column(trans, var="ID")
 
 tg.mice <- trans[54:60,]
-tg.mice[] <- lapply(tg.mice, as.numeric)
+tg.mice[,-1] <- lapply(tg.mice[,-1], as.numeric)
 tg.mice <- as.data.frame(scale(tg.mice))
 tg.mice <- rownames_to_column(tg.mice, var="ID")
 
-mice <- full_join(tg.mice, mat.pam50.mean)
+mice <- full_join(trans, mat.pam50.mean)
 
 
 #classify patients with PAM50
@@ -59,9 +66,10 @@ pam50.pred <- molecular.subtyping(sbt.model = "pam50", data = temp,
 mice$PAM50 <- factor(pam50.pred$subtype,
                       levels=c("Basal", "Normal", "Her2", "LumA", "LumB"))
 
+mice[54:60, c("ID", "PAM50")]
 summary(mice$PAM50)
 
 probs <- data.frame(mice$ID, mice$PAM50, pam50.pred$subtype.proba)
 
 
-write.csv(probs, file="mouse_pam50_zscores.csv", row.names=F)
+write.csv(probs[54:117,], file="mouse_pam50_zscores.csv", row.names=F)
