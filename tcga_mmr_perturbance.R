@@ -37,12 +37,14 @@ tcga$MLH1_prot_low <- (tcga$MLH1_prot <= quantile(tcga$MLH1_prot, probs=0.12))
 tcga$MLH1_cna_low <- (tcga$MLH1_cna < 0)
 tcga$MLH1_mut_bool <- !(tcga$MLH1_mut == "WT" | tcga$MLH1_mut == "NP")
 tcga$MLH1_dna_low <- (tcga$MLH1_cna_low | tcga$MLH1_mut_bool)
+tcga$MLH1_DNA <- tcga$MLH1_cna - tcga$MLH1_mut_bool
 
 tcga$MSH2_RNA_low <- (tcga$MSH2_RNA <= quantile(tcga$MSH2_RNA, probs=0.08))
 tcga$MSH2_prot_low <- (tcga$MSH2_prot <= quantile(tcga$MSH2_prot, probs=0.08))
 tcga$MSH2_cna_low <- (tcga$MSH2_cna < 0)
 tcga$MSH2_mut_bool <- !(tcga$MSH2_mut == "WT" | tcga$MSH2_mut == "NP")
 tcga$MSH2_dna_low <- (tcga$MSH2_cna_low | tcga$MSH2_mut_bool)
+tcga$MSH2_DNA <- tcga$MSH2_cna - tcga$MSH2_mut_bool
 
 summary(tcga)
 

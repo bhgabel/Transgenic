@@ -13,7 +13,8 @@ scanb$PAM50 <- factor(scanb$PAM50,
 
 #enrichment by MMR
 
-ggplot(data=subset(scanb, !is.na(MMR)), aes(x=MMR, fill=PAM50)) +
+ggplot(data=subset(scanb, !is.na(MMR) & !is.na(PAM50.pred)),
+       aes(x=MMR, fill=PAM50.pred)) +
   geom_bar(position="fill", stat="count", color="black") +
   # geom_text(stat="count", position=position_fill(vjust=0.5),
   #           aes(label=after_stat(count)), color="white") +
